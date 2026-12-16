@@ -24,6 +24,7 @@ Un pequeño compañero que vive en un viejo **LG G5 (H850, Android 8)**. Es todo
 En Termux:
 
 ```bash
+pkg upgrade -y
 pkg install -y git
 git clone https://github.com/TU_USUARIO/tilin.git
 cd tilin

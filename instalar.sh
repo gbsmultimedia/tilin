@@ -6,7 +6,8 @@ DIR="$(pwd)"
 echo "== Tilín · instalación =="
 echo "Puede tardar 15–30 minutos la primera vez (hay que compilar una pieza en Rust). Deja el móvil enchufado."
 
-pkg update -y
+# actualiza todo primero: si Termux está a medias, git y python fallan ("CANNOT LINK EXECUTABLE")
+pkg upgrade -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold"
 pkg install -y python rust git termux-api binutils
 pip install --upgrade pip
 # pydantic 1 es Python puro: evita compilar pydantic-core en el móvil
