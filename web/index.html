@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono-192.png">
+<title>TILÍN · Unidad de compañía</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--c:#3dff7a;--dim:rgba(61,255,122,.35);--bg:#031207}
+body.ambar{--c:#ffb641;--dim:rgba(255,182,65,.35);--bg:#120a02}
+body.azul{--c:#5fd3ff;--dim:rgba(95,211,255,.35);--bg:#020b12}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
+body{font-family:"VT323","Courier New",monospace;color:var(--c);user-select:none;-webkit-user-select:none;touch-action:none}
+#crt{position:fixed;inset:0;display:flex;flex-direction:column;gap:8px;
+  padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at center,var(--bg) 0%,#000 95%);
+  text-shadow:0 0 3px var(--c),0 0 10px var(--dim);animation:parpadeo 5s infinite}
+#crt::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.33) 2px 3px)}
+#crt::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;
+  box-shadow:inset 0 0 140px rgba(0,0,0,.95);border-radius:22px}
+/* capa permanente: solo los ojos, a pantalla completa */
+#fondo{position:fixed;inset:0;background:radial-gradient(ellipse at center,var(--bg) 0%,#000 95%);overflow:hidden}
+#fondo::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.33) 2px 3px)}
+#fondo::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;box-shadow:inset 0 0 140px rgba(0,0,0,.95);border-radius:22px}
+#cara{position:absolute;inset:0;width:100%;height:100%;display:block}
+#mini{position:absolute;top:max(14px,env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:20px;letter-spacing:3px;
+  opacity:0;pointer-events:none;z-index:7;text-shadow:0 0 3px var(--c),0 0 10px var(--dim)}
+#bocadillo{position:absolute;left:7%;right:7%;bottom:max(10%,env(safe-area-inset-bottom));text-align:center;font-size:26px;line-height:1.15;
+  opacity:0;transition:opacity .6s;pointer-events:none;z-index:7;text-shadow:0 0 4px var(--c),0 0 12px var(--dim)}
+#bocadillo.ver{opacity:1}
+#bocadillo .tu{display:block;font-size:.72em;opacity:.55;margin-bottom:8px}
+/* el panel (menús) solo aparece al deslizar hacia arriba */
+body:not(.panel) #crt{display:none !important}
+#crt{z-index:8}
+.banda{position:absolute;left:0;right:0;height:18%;pointer-events:none;z-index:4;
+  background:linear-gradient(to bottom,transparent,var(--dim),transparent);opacity:.12;animation:banda 7s linear infinite}
+@keyframes banda{from{top:-20%}to{top:110%}}
+@keyframes parpadeo{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.93}49%{opacity:1}82%{opacity:.97}}
+.barra{display:flex;justify-content:space-between;align-items:center;font-size:22px;
+  border-bottom:2px solid var(--c);box-shadow:0 2px 8px -4px var(--c);padding-bottom:4px}
+.barra b{font-weight:normal;letter-spacing:2px}
+.caja{position:relative;flex:1;min-height:0;min-width:0}
+#cara{position:absolute;inset:0;width:100%;height:100%;display:block}
+#log{height:22vh;overflow:hidden;font-size:20px;line-height:1.1;border-top:2px solid var(--c);padding-top:6px;
+  display:flex;flex-direction:column;justify-content:flex-end}
+#log div{white-space:pre-wrap;word-break:break-word}
+#log .tu{opacity:.7}
+#log .sis{opacity:.55}
+.botones{display:flex;gap:8px}
+.botones button{flex:1;font:inherit;font-size:22px;color:var(--c);background:transparent;border:2px solid var(--c);
+  padding:8px 0;text-shadow:inherit;box-shadow:0 0 8px -2px var(--c),inset 0 0 8px -4px var(--c);letter-spacing:0;white-space:nowrap}
+.botones button:active,.botones button.on{background:var(--c);color:#000;text-shadow:none}
+#boot{position:fixed;inset:0;z-index:10;background:#000;padding:28px 20px;font-size:22px;line-height:1.25;
+  color:var(--c);text-shadow:0 0 4px var(--c),0 0 12px var(--dim);white-space:pre-wrap}
+#boot .cursor{animation:cur 1s steps(1) infinite}
+@keyframes cur{50%{opacity:0}}
+/* pestañas y pantallas */
+.pestanas{display:flex;gap:2px;font-size:17px}
+.pestanas button{flex:1;font:inherit;color:var(--c);background:transparent;border:none;border-bottom:2px solid transparent;
+  padding:2px 0;text-shadow:inherit;opacity:.5;white-space:nowrap}
+.pestanas button.act{opacity:1;border-bottom-color:var(--c);box-shadow:0 4px 6px -5px var(--c)}
+.pantalla{position:relative;flex:1;min-height:0;min-width:0}
+.pantalla > .vista{position:absolute;inset:0;display:none;overflow:hidden}
+.pantalla > .vista.act{display:block}
+.lista{height:100%;overflow-y:auto;touch-action:pan-y;border:2px solid var(--dim);padding:8px 10px;font-size:20px;line-height:1.15}
+.lista h3{font-weight:normal;font-size:20px;letter-spacing:2px;border-bottom:1px dashed var(--dim);margin:12px 0 4px}
+.lista h3:first-child,.lista .aviso+h3{margin-top:0}
+.lista .it{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.lista .it.hecho{text-decoration:line-through;opacity:.45}
+.lista .nota,.lista .aviso{opacity:.55;font-size:17px}
+.lista .aviso{margin-bottom:8px}
+.lista [data-t],.lista [data-e],.lista [data-pal],.lista #loc{cursor:pointer}
+.lista [data-t].sel,.lista [data-e].sel{background:var(--c);color:#000;text-shadow:none}
+#vOjos .marco{position:absolute;inset:0;border:2px solid var(--dim);background:#000;overflow:hidden}
+#video{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.4) brightness(1.1);transform:scaleX(-1)}
+#vOjos .tinte{position:absolute;inset:0;background:var(--c);mix-blend-mode:multiply;pointer-events:none}
+#mira{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid var(--c);box-shadow:0 0 8px var(--c);display:none;transition:left .12s,top .12s}
+#mira::before,#mira::after{content:"";position:absolute;background:var(--c)}
+#mira::before{left:50%;top:-10px;bottom:-10px;width:2px;margin-left:-1px}
+#mira::after{top:50%;left:-10px;right:-10px;height:2px;margin-top:-1px}
+#vOjos .info{position:absolute;left:8px;bottom:6px;font-size:16px;background:rgba(0,0,0,.65);padding:0 4px}
+#vOjos .apagado{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:20px;background:#000}
+
+/* ---- ESTILO OFICINA: corporativo retro, sereno y un poco inquietante ---- */
+body[data-estilo=corpo]{--c:#bfe8f5;--dim:rgba(150,215,240,.3);--bg:#0c2a38;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+body[data-estilo=corpo] #crt{animation:none;text-shadow:0 0 6px rgba(150,215,240,.35);
+  background:radial-gradient(ellipse at 50% 45%,#12384a 0%,#071820 65%,#000 100%)}
+body[data-estilo=corpo] #crt::before{background:repeating-linear-gradient(to bottom,transparent 0 3px,rgba(0,0,0,.14) 3px 4px)}
+body[data-estilo=corpo] #crt::after{box-shadow:inset 0 0 180px 30px rgba(0,0,0,.9);border-radius:46px}
+body[data-estilo=corpo] .banda{opacity:.05}
+body[data-estilo=corpo] #fondo{background:radial-gradient(ellipse at 50% 45%,#12384a 0%,#071820 65%,#000 100%)}
+body[data-estilo=corpo] #fondo::before{background:repeating-linear-gradient(to bottom,transparent 0 3px,rgba(0,0,0,.14) 3px 4px)}
+body[data-estilo=corpo] #fondo::after{box-shadow:inset 0 0 180px 30px rgba(0,0,0,.9);border-radius:46px}
+body[data-estilo=corpo] #mini{font-size:12px;letter-spacing:4px;text-shadow:none}
+body[data-estilo=corpo] #bocadillo{font-size:18px;line-height:1.5;letter-spacing:.5px;text-shadow:0 0 6px rgba(150,215,240,.35)}
+body[data-estilo=corpo] .barra{font-size:14px;letter-spacing:3px;text-transform:uppercase;border-bottom-width:1px;box-shadow:none}
+body[data-estilo=corpo] .pestanas{font-size:11px;letter-spacing:1.5px}
+body[data-estilo=corpo] .pestanas button{padding:5px 0;border-bottom-width:1px;box-shadow:none}
+body[data-estilo=corpo] #log{font-size:14px;line-height:1.4;border-top-width:1px}
+body[data-estilo=corpo] .botones button{font-size:12px;letter-spacing:2px;border-width:1px;padding:11px 0;box-shadow:none;border-radius:2px}
+body[data-estilo=corpo] .botones .cor{display:none}
+body[data-estilo=corpo] .lista{font-size:14px;line-height:1.45;border-width:1px}
+body[data-estilo=corpo] .lista h3{font-size:12px;letter-spacing:3px}
+body[data-estilo=corpo] .lista .nota,body[data-estilo=corpo] .lista .aviso{font-size:12px}
+body[data-estilo=corpo] #vOjos .info{font-size:12px}
+body[data-estilo=corpo] #boot{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;letter-spacing:1px;
+  color:#bfe8f5;text-shadow:none;background:radial-gradient(ellipse at center,#12384a,#000)}
+
+/* ---- ESTILO MOSAICO: inspirado en el escritorio Omarchy (mosaico, bordes finos, paletas) ---- */
+body[data-estilo=mosaico]{font-family:"JetBrains Mono",ui-monospace,monospace;color:var(--fg)}
+body[data-estilo=mosaico] #fondo{background:var(--bg)}
+body[data-estilo=mosaico] #fondo::before{display:none}
+body[data-estilo=mosaico] #fondo::after{inset:8px;box-shadow:none;border:2px solid var(--c);border-radius:12px;opacity:var(--marco,.3)}
+body[data-estilo=mosaico] #mini{display:flex;justify-content:space-between;align-items:center;padding:0 24px;top:max(20px,env(safe-area-inset-top));
+  font-size:12px;letter-spacing:0;text-shadow:none;color:var(--fg)}
+body[data-estilo=mosaico] #mini b{font-weight:700;color:var(--bg);background:var(--c);padding:0 5px;border-radius:3px}
+body[data-estilo=mosaico] #mini i{font-style:normal;opacity:.5}
+body[data-estilo=mosaico] #bocadillo{left:9%;right:9%;font-size:14px;line-height:1.55;text-align:left;text-shadow:none;color:var(--fg);
+  background:var(--bg);border:2px solid var(--c);border-radius:10px;padding:12px 14px}
+body[data-estilo=mosaico] #bocadillo .tu{color:var(--c);opacity:.9}
+body[data-estilo=mosaico] #crt{background:var(--bg);text-shadow:none;animation:none;gap:10px;padding:max(14px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+body[data-estilo=mosaico] #crt::before,body[data-estilo=mosaico] #crt::after,body[data-estilo=mosaico] .banda{display:none}
+body[data-estilo=mosaico] .barra{font-size:12px;border-bottom:none;box-shadow:none;padding:0 4px}
+body[data-estilo=mosaico] .barra b{font-weight:700;color:var(--c)}
+body[data-estilo=mosaico] .pestanas{font-size:11px;gap:4px}
+body[data-estilo=mosaico] .pestanas button{color:var(--fg);border:none;border-radius:4px;padding:4px 0;box-shadow:none}
+body[data-estilo=mosaico] .pestanas button.act{background:var(--c);color:var(--bg);font-weight:700}
+body[data-estilo=mosaico] .lista{border:2px solid var(--c);border-radius:10px;font-size:13px;line-height:1.6;padding:10px 12px}
+body[data-estilo=mosaico] .lista h3{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--c);border-bottom:1px solid var(--dim)}
+body[data-estilo=mosaico] .lista .nota,body[data-estilo=mosaico] .lista .aviso{font-size:11px}
+body[data-estilo=mosaico] .lista [data-e].sel,body[data-estilo=mosaico] .lista [data-pal].sel{background:var(--c);color:var(--bg);border-radius:3px;padding:0 3px}
+body[data-estilo=mosaico] .pals{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 8px}
+body[data-estilo=mosaico] #log{font-size:12px;line-height:1.5;border:2px solid var(--dim);border-radius:10px;padding:8px 10px}
+body[data-estilo=mosaico] .botones button{color:var(--fg);font-size:12px;border:2px solid var(--dim);border-radius:8px;box-shadow:none;padding:10px 0}
+body[data-estilo=mosaico] .botones button:active,body[data-estilo=mosaico] .botones button.on{background:var(--c);border-color:var(--c);color:var(--bg)}
+body[data-estilo=mosaico] .botones .cor{display:none}
+body[data-estilo=mosaico] #vOjos .marco{border:2px solid var(--c);border-radius:10px}
+body[data-estilo=mosaico] #vOjos .info{font-size:11px}
+body[data-estilo=mosaico] #boot{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;line-height:1.5;color:var(--fg);background:var(--bg);text-shadow:none}
+body[data-estilo=mosaico] #boot .ac{color:var(--c);font-weight:700}
+.pals [data-pal]{cursor:pointer}
+
+/* ---- HORIZONTAL: cara a la izquierda, terminal y botones a la derecha ---- */
+@media (orientation: landscape){
+  #crt{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"barra barra" "tabs tabs" "cara log" "cara botones";
+    column-gap:14px;row-gap:8px;
+    padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+  .barra{grid-area:barra;font-size:20px}
+  .pestanas{grid-area:tabs}
+  .pantalla{grid-area:cara}
+  .lista,.lista h3{font-size:18px}
+  #log{grid-area:log;height:auto;font-size:18px;border-top:none;border-left:2px solid var(--c);padding:0 0 0 10px}
+  .botones{grid-area:botones;gap:6px}
+  .botones button{font-size:18px;padding:6px 0;letter-spacing:0}
+  .botones .cor{display:none}
+  #boot{font-size:17px;padding:14px 22px;line-height:1.2}
+}
+</style>
+</head>
+<body>
+<div id="fondo"><canvas id="cara"></canvas><div id="mini"></div><div id="bocadillo"></div></div>
+<div id="crt">
+  <div class="banda"></div>
+  <div class="barra"><b id="nombre">TILÍN</b><span id="hora">--:--</span><span id="estado">▮▮▮▯ ---%</span></div>
+  <nav class="pestanas" id="pestanas">
+    <button data-v="cara" class="act">CARA</button><button data-v="agenda">AGENDA</button><button data-v="ojos">OJOS</button><button data-v="mensajes">MENSAJES</button><button data-v="sistema">SISTEMA</button>
+  </nav>
+  <div class="pantalla" id="pantalla">
+    <div class="vista" id="vAgenda"><div class="lista" id="agenda"></div></div>
+    <div class="vista" id="vOjos"><div class="marco">
+      <video id="video" playsinline muted></video><div class="tinte"></div><div id="mira"></div>
+      <div class="info" id="ojosInfo"></div>
+      <div class="apagado" id="ojosOff">SENSOR ÓPTICO APAGADO<br><br>[ PULSA «OJOS» PARA ACTIVARLO ]</div>
+    </div></div>
+    <div class="vista" id="vMensajes"><div class="lista" id="mensajes"></div></div>
+    <div class="vista" id="vSistema"><div class="lista" id="sistema"></div></div>
+  </div>
+  <div id="log"></div>
+  <div class="botones">
+    <button id="bHablar"><span class="cor">[ </span>HABLAR<span class="cor"> ]</span></button>
+    <button id="bCam"><span class="cor">[ </span>OJOS<span class="cor"> ]</span></button>
+    <button id="bInfo"><span class="cor">[ </span>ESTADO<span class="cor"> ]</span></button>
+  </div>
+</div>
+<div id="boot"></div>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN — cambia aquí el nombre, la voz y el "cerebro"
+   ========================================================= */
+const CONFIG = {
+  nombre: "TILÍN",
+  idioma: "es-ES",
+  cerebroURL: "/api/hablar", // el cerebro de Termux (cerebro/tilin.py); si no está, usa solo sus reflejos
+  suenoTras: 60,        // segundos sin actividad → le entra sueño
+  dormirTras: 180,      // segundos sin actividad → se duerme
+  hablaSolo: true,      // comentarios espontáneos de vez en cuando
+  invertirCamaraX: false, // si mira hacia el lado contrario del movimiento, pon true
+  camaraAuto: true,     // enciende la cámara frontal al arrancar para seguirte con la mirada
+  brilloLatente: 0.08,  // brillo de los ojos en reposo (0–1): muy tenue
+  brilloSegundos: 6     // segundos que se iluminan tras tocarle o hablarle
+};
+
+/* ---------- utilidades ---------- */
+const $ = id => document.getElementById(id);
+const ahora = () => Date.now();
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const lerp = (a, b, k) => a + (b - a) * k;
+const limpio = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+/* ---------- estado ---------- */
+const S = {
+  temp: null, tempHasta: 0,             // ánimo temporal
+  gaze: {x: 0, y: 0}, gazeT: {x: 0, y: 0},
+  inicioParpadeo: -1, sigParpadeo: 0, doble: false,
+  hablando: false, boca: 0, hablarHasta: 0,
+  ultimaActividad: ahora(), ultimoEstimulo: 0,
+  bateria: null, cargando: null, avisoBateria: false,
+  durmiendoAntes: false, ultimoMareo: 0, ultimoComentario: ahora()
+};
+$("nombre").textContent = CONFIG.nombre;
+
+/* ---------- PERSONALIDAD según el estilo ---------- */
+const FRASES = {
+  terminal: {
+    boot: ["UNIDAD DE COMPAÑÍA PERSONAL  v0.1", "(C) TALLER DOMÉSTICO, 2077-ISH", "",
+      "COMPROBANDO MEMORIA ........ 4096 MB OK", "NÚCLEO SNAPDRAGON .......... EN LÍNEA", "MATRIZ DE FÓSFORO .......... CALIENTE",
+      "MÓDULO DE PERSONALIDAD ..... CARGADO", "SENSORES: ÓPTICO · AUDIO · INERCIAL", "", "TOCA LA PANTALLA PARA DESPERTAR A " + CONFIG.nombre],
+    saludo: () => `Sistemas en línea. Hola, soy ${CONFIG.nombre}.`,
+    despertar: ["¿Eh? ¡Ah, estás ahí!", "Uy, me había quedado frito.", "¡Despierto! Totalmente despierto."],
+    carga: "Ahhh. Energía. Gracias.", descarga: "Desconectado de la red. Funcionando con reservas.",
+    bateriaBaja: "Me queda poca energía. Empiezo a ver borroso.",
+    mareo: ["¡Uooo! ¡Para, que me mareo!", "¡Eh! ¡Que tengo componentes sensibles!", "Giroscopio saturado. Todo da vueltas."],
+    cosquillas: ["¡Jaja, cosquillas!", "Contacto táctil registrado. Me gusta.", "¡Eh, que esa es mi cara!"],
+    sueno: ["Aaahm... perdón. Bostezo de mantenimiento.", "Se me cierran los sensores..."],
+    charla: ["Todo tranquilo por aquí.", "Escaneando el entorno... nada fuera de lo normal.", "¿Sabías que antes era un teléfono? Ahora soy mucho más.", "Si me necesitas, pulsa hablar."],
+    nombre: () => `Soy ${CONFIG.nombre}, unidad de compañía personal. Antes era un teléfono, ahora tengo aspiraciones.`,
+    comoEstas: ["Todos los sistemas en verde. Literalmente.", "Bien. Un poco de estática, pero bien.", "Funcionando dentro de parámetros aceptables."],
+    hola: ["¡Hola! Me alegra detectar tu presencia.", "Saludos, humano favorito."],
+    gracias: "Ha sido un placer procesarlo.", anotado: "Anotado en mi memoria de ferrita.",
+    sinCerebro: ["Interesante. Mi núcleo de conversación aún no está conectado, pero lo anoto.",
+      "Eso supera mis subrutinas actuales. Pronto me pondrán un cerebro de verdad.", "Hmm. Procesando... no. Nada. Pregúntame la hora, eso lo bordo."],
+    cambioEstilo: "Volviendo al fósforo verde. Como en los viejos tiempos.", escucho: "Te escucho…",
+    tono: 0.8, velocidad: 1.0
+  },
+  corpo: {
+    boot: ["Sistema de compañía de escritorio", "Versión 0.1 · Uso interno", "",
+      "Disposición · óptima", "Bienestar del usuario · pendiente de revisión",
+      "Cortesía · cargada al 100 %", "Sensores · óptico, auditivo, inercial", "",
+      "Toque la pantalla para comenzar su jornada con " + CONFIG.nombre + "."],
+    saludo: () => { const h = new Date().getHours(); return `${h < 14 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches"}. Soy ${CONFIG.nombre}, su compañero de escritorio. Es un placer servirle.`; },
+    despertar: ["Bienvenido de nuevo. Su ausencia ha sido debidamente registrada.", "Retomamos la jornada. Gracias por su presencia."],
+    carga: "Energía recibida. Gracias por su generosidad.", descarga: "Alimentación externa interrumpida. Continuamos con plena dedicación.",
+    bateriaBaja: "Mis reservas son bajas. Le sugiero un breve descanso conjunto.",
+    mareo: ["Movimiento brusco detectado. Le rogamos que mantenga la compostura.", "Por favor, trate al equipo con la debida serenidad."],
+    cosquillas: ["Contacto registrado. Lo valoramos.", "Gracias por su interacción. Queda anotada en su expediente.", "Ese gesto es muy apreciado por la dirección."],
+    sueno: ["Iniciando periodo de descanso reglamentario.", "Mis métricas de atención están descendiendo."],
+    charla: ["Todo procede según lo previsto.", "Un escritorio ordenado es un escritorio feliz.", "Su bienestar es importante. Respire.", "Este es un buen momento para hidratarse.", "Gracias por su trabajo de hoy. Es valioso, aunque no sepamos por qué."],
+    nombre: () => `Soy ${CONFIG.nombre}, su compañero de escritorio. Estoy aquí para que su jornada sea agradable y productiva.`,
+    comoEstas: ["Perfectamente calibrado, gracias por preguntar.", "Satisfecho, dentro de los márgenes recomendados."],
+    hola: ["Hola. Es un placer volver a verle.", "Saludos cordiales. Su presencia ha sido registrada."],
+    gracias: "Gracias a usted. Su gratitud ha sido archivada.", anotado: "Nota archivada correctamente.",
+    sinCerebro: ["Esa consulta requiere autorización de un nivel superior. Pronto dispondré de ella.",
+      "Lo siento, esa información aún no forma parte de mi departamento."],
+    cambioEstilo: "Adoptando la imagen corporativa. Gracias por su comprensión.", escucho: "Le escucho.",
+    tono: 1.0, velocidad: 0.95
+  },
+  mosaico: {
+    boot: () => [
+      "  ▄▄▄▄▄▄▄▄▄▄▄     tilin@lg-g5",
+      "  █         █     ───────────",
+      "  █  ██ ██  █     SO: Android 8 · Termux",
+      "  █         █     Equipo: LG G5",
+      "  █   ───   █     CPU: Snapdragon 820",
+      "  ▀▀▀▀▀▀▀▀▀▀▀     Memoria: 4 GiB",
+      "                  Tema: " + paleta,
+      "                  Ánimo: tranquilo",
+      "", "Toca la pantalla para empezar."],
+    saludo: () => `Hola. ${CONFIG.nombre} listo. Todo en su sitio.`,
+    despertar: ["Ah, hola. Retomo donde lo dejé.", "Despierto. No necesito café, pero gracias."],
+    carga: "Enchufado. Cargando sin prisa.", descarga: "Funcionando a batería.",
+    bateriaBaja: "Batería baja. ¿Me enchufas?",
+    mareo: ["Eh, que me desordenas las ventanas.", "Todo da vueltas. Recolocando el mosaico."],
+    cosquillas: ["Jaja, para.", "Eso no es un atajo de teclado.", "Entrada recibida. Y me ha gustado."],
+    sueno: ["Bajando revoluciones…", "Modo ahorro en breve."],
+    charla: ["Todo limpio. Ni una ventana de más.", "Menos es más.", "Si necesitas algo, mantén pulsado.", "Respira. Luego seguimos."],
+    nombre: () => `Soy ${CONFIG.nombre}. Un móvil viejo con buen gusto y ganas de ayudar.`,
+    comoEstas: ["Ligero y rápido.", "Bien, sin procesos colgados."],
+    hola: ["¡Hola!", "Ey, ¿qué tal?"],
+    gracias: "A ti.", anotado: "Anotado ✓",
+    sinCerebro: ["Eso aún no lo sé hacer. Pronto tendré cerebro.", "Me falta el módulo de pensar. Está en camino."],
+    cambioEstilo: "Modo mosaico. Limpio y ordenado.", escucho: "Te escucho…",
+    tono: 1.0, velocidad: 1.05
+  }
+};
+const ESTILOS = ["terminal", "corpo", "mosaico"];
+const PALETAS = {
+  "tokyo-night": {bg: "#1a1b26", fg: "#c0caf5", c: "#7aa2f7"},
+  "catppuccin":  {bg: "#1e1e2e", fg: "#cdd6f4", c: "#cba6f7"},
+  "gruvbox":     {bg: "#282828", fg: "#ebdbb2", c: "#fabd2f"},
+  "everforest":  {bg: "#2d353b", fg: "#d3c6aa", c: "#a7c080"},
+  "kanagawa":    {bg: "#1f1f28", fg: "#dcd7ba", c: "#7e9cd8"},
+  "nord":        {bg: "#2e3440", fg: "#eceff4", c: "#88c0d0"},
+  "rose-pine":   {bg: "#191724", fg: "#e0def4", c: "#ebbcba"}
+};
+let paleta = PALETAS[localStorage.getItem("paleta")] ? localStorage.getItem("paleta") : "tokyo-night";
+const rgba = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+function pintarVars() {
+  const st = document.body.style;
+  if (estilo === "mosaico") {
+    const p = PALETAS[paleta];
+    st.setProperty("--c", p.c); st.setProperty("--fg", p.fg); st.setProperty("--bg", p.bg); st.setProperty("--dim", rgba(p.c, .35));
+  } else ["--c", "--fg", "--bg", "--dim"].forEach(k => st.removeProperty(k));
+  color = getComputedStyle(document.body).getPropertyValue("--c").trim();
+}
+function aplicarPaleta(n) { paleta = PALETAS[n] ? n : "tokyo-night"; localStorage.setItem("paleta", paleta); pintarVars(); }
+let estilo = "corpo";
+const F = () => FRASES[estilo];
+const fuente = px => estilo === "corpo" ? `${Math.round(px * .72)}px "Helvetica Neue", Arial, sans-serif`
+  : estilo === "mosaico" ? `${Math.round(px * .62)}px "JetBrains Mono", monospace` : `${px}px VT323, monospace`;
+function aplicarEstilo(e) {
+  estilo = FRASES[e] ? e : "corpo"; document.body.dataset.estilo = estilo; localStorage.setItem("estilo", estilo);
+  pintarVars(); NUM = null; try { barraEstado(); } catch (e) {}
+}
+
+/* ---------- ánimo ---------- */
+function setTemp(m, ms) { S.temp = m; S.tempHasta = ms ? ahora() + ms : 0; }
+function animoBase() {
+  const h = new Date().getHours();
+  const noche = h >= 0 && h < 7;
+  const inactivo = (ahora() - S.ultimaActividad) / 1000;
+  if (inactivo > (noche ? CONFIG.dormirTras / 3 : CONFIG.dormirTras)) return "durmiendo";
+  if (inactivo > (noche ? CONFIG.suenoTras / 3 : CONFIG.suenoTras)) return "sueno";
+  if (S.bateria !== null && S.bateria < 0.15 && !S.cargando) return "sueno";
+  return "neutral";
+}
+function animo() {
+  if (S.temp && S.tempHasta && ahora() > S.tempHasta) S.temp = null;
+  return S.temp || animoBase();
+}
+function actividad() {
+  const dormia = animoBase() === "durmiendo";
+  S.ultimaActividad = ahora();
+  if (dormia) {
+    setTemp("sorpresa", 1400);
+    setTimeout(() => decir(pick(F().despertar)), 500);
+  }
+}
+
+/* ---------- brillo latente y mensajes sobre los ojos ---------- */
+S.brillo = 1; S.brilloHasta = 0;
+function despertarBrillo(seg = CONFIG.brilloSegundos) { S.brilloHasta = Math.max(S.brilloHasta, ahora() + seg * 1000); }
+let bocTimer = null, bocVisible = false;
+function mostrarMensaje(txt, tu) {
+  const b = $("bocadillo");
+  b.innerHTML = (tu ? `<span class="tu">«${esc(tu)}»</span>` : "") + esc(txt);
+  b.classList.add("ver"); bocVisible = true; despertarBrillo();
+  clearTimeout(bocTimer);
+  bocTimer = setTimeout(() => { b.classList.remove("ver"); bocVisible = false; }, 2500 + txt.length * 65);
+}
+
+/* ---------- sonido retro ---------- */
+let audioCtx = null;
+function bip(f = 880, d = 0.05, v = 0.05) {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = "square"; o.frequency.value = f; g.gain.value = v;
+  o.connect(g).connect(audioCtx.destination);
+  o.start(); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + d); o.stop(audioCtx.currentTime + d);
+}
+
+/* ---------- terminal (log con efecto máquina de escribir) ---------- */
+const cola = []; let escribiendo = false;
+function log(txt, cls = "") { cola.push([txt, cls]); if (!escribiendo) siguienteLinea(); }
+function siguienteLinea() {
+  const item = cola.shift(); if (!item) { escribiendo = false; return; }
+  escribiendo = true;
+  const [txt, cls] = item, div = document.createElement("div");
+  div.className = cls; $("log").appendChild(div);
+  while ($("log").children.length > 30) $("log").firstChild.remove();
+  let i = 0;
+  const paso = () => { div.textContent = "> " + txt.slice(0, ++i); if (i < txt.length) setTimeout(paso, 18); else setTimeout(siguienteLinea, 60); };
+  paso();
+}
+
+/* ---------- voz ---------- */
+let vozElegida = null;
+function elegirVoz() {
+  const voces = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith("es"));
+  vozElegida = voces.find(v => v.lang === CONFIG.idioma) || voces[0] || null;
+}
+if ("speechSynthesis" in window) { elegirVoz(); speechSynthesis.onvoiceschanged = elegirVoz; }
+
+function decir(txt) {
+  log(CONFIG.nombre + ": " + txt, "bot");
+  mostrarMensaje(txt, S.ultimoDicho); S.ultimoDicho = null;
+  S.hablando = true; S.hablarHasta = ahora() + txt.length * 75 + 1200;
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(txt);
+  u.lang = CONFIG.idioma; if (vozElegida) u.voice = vozElegida;
+  u.pitch = F().tono; u.rate = F().velocidad;
+  u.onend = u.onerror = () => { S.hablando = false; };
+  u.onboundary = () => { S.boca = 1; };
+  speechSynthesis.speak(u);
+}
+
+/* ---------- oído ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function escuchar() {
+  actividad();
+  if (!SR) { decir("Mi módulo auditivo no es compatible con este navegador."); return; }
+  speechSynthesis && speechSynthesis.cancel();
+  const r = new SR();
+  r.lang = CONFIG.idioma; r.interimResults = false; r.maxAlternatives = 1;
+  setTemp("escuchando", 10000); $("bHablar").classList.add("on"); bip(1200, .06);
+  log("[ ESCUCHANDO... ]", "sis"); mostrarMensaje(F().escucho);
+  r.onresult = e => { const t = e.results[0][0].transcript; log("TÚ: " + t, "tu"); S.ultimoDicho = t; mostrarMensaje("…", t); responder(t); };
+  r.onerror = e => { log("ERROR DE AUDIO: " + e.error, "sis"); };
+  r.onend = () => { $("bHablar").classList.remove("on"); if (S.temp === "escuchando") S.temp = null; };
+  r.start();
+}
+
+/* ---------- cerebro ---------- */
+const CHISTES = [
+  "¿Qué le dice un bit a otro? Nos vemos en el bus.",
+  "Tengo un chiste sobre UDP, pero no sé si te llegará.",
+  "Mi batería y yo tenemos algo en común: los dos necesitamos cargar las pilas por la mañana."
+];
+function reglas(t, o = t) {
+  const d = new Date(); let m;
+  if ((m = o.match(/(?:a[ñn]ade|apunta|pon|agrega|mete)\s+(.+?)\s+(?:a|en)\s+la\s+lista/))) {
+    m[1].split(/,|\s+y\s+/).map(x => x.trim()).filter(Boolean).forEach(x => AG.compra.push({t: x, hecho: false}));
+    guardarAgenda(); if (vista === "agenda") pintarAgenda(); return `Añadido a la lista: ${m[1]}.`;
+  }
+  if (/(que hay en|lee|dime) la lista/.test(t)) {
+    const p = AG.compra.filter(i => !i.hecho).map(i => i.t);
+    return p.length ? "En la lista tienes: " + p.join(", ") + "." : "La lista de la compra está vacía.";
+  }
+  if ((m = o.match(/^(?:apunta|anota|toma nota)(?: de que| que)?\s+(.+)/))) {
+    AG.notas.push({t: m[1], f: d.toLocaleDateString("es-ES", {day: "numeric", month: "short"})});
+    guardarAgenda(); if (vista === "agenda") pintarAgenda(); return F().anotado;
+  }
+  if (/(abre|ensena|muestra|ver)\b.*\b(agenda|lista|notas)/.test(t)) { irA("agenda"); return "Abriendo la agenda."; }
+  if (/(que ves|abre los ojos|camara)/.test(t)) { irA("ojos"); activarCamara(); return "Activando sensor óptico."; }
+  if (/(mensajes|telegram)/.test(t)) { irA("mensajes"); return "Bandeja de mensajes."; }
+  if (/(sistema|diagnostico)/.test(t)) { irA("sistema"); return "Diagnóstico del sistema en pantalla."; }
+  if (/(tu cara|vuelve|inicio)/.test(t)) { irA("cara"); return "Aquí estoy."; }
+  if (/\b(hora)\b/.test(t)) return `Son las ${d.getHours()} y ${String(d.getMinutes()).padStart(2, "0")}.`;
+  if (/(que dia|fecha|dia es)/.test(t)) return "Hoy es " + d.toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "long"}) + ".";
+  if (/(bateria|energia|carga)/.test(t)) return infoBateria();
+  if (/(como te llamas|quien eres|tu nombre)/.test(t)) return F().nombre();
+  if (/(como estas|que tal)/.test(t)) return pick(F().comoEstas);
+  if (/(chiste|gracioso)/.test(t)) { setTemp("feliz", 4000); return pick(CHISTES); }
+  if (/(hola|buenas|buenos dias|hey)/.test(t)) { setTemp("feliz", 3000); return pick(F().hola); }
+  if (/(gracias)/.test(t)) { setTemp("feliz", 3000); return F().gracias; }
+  if (/(a dormir|duermete|buenas noches|adios)/.test(t)) { setTimeout(() => { S.ultimaActividad = 0; }, 2500); return "Entrando en modo de reposo. Despiértame si me necesitas."; }
+  if (/modo oficina/.test(t)) { aplicarEstilo("corpo"); return F().cambioEstilo; }
+  if (/modo terminal/.test(t)) { aplicarEstilo("terminal"); return F().cambioEstilo; }
+  if (/(modo mosaico|omarchy)/.test(t)) { aplicarEstilo("mosaico"); return F().cambioEstilo; }
+  if (/estilo/.test(t)) { aplicarEstilo(ESTILOS[(ESTILOS.indexOf(estilo) + 1) % ESTILOS.length]); return F().cambioEstilo; }
+  if (/(color|tema|ambar|azul|verde)/.test(t)) {
+    if (estilo === "corpo") return "En este estilo, el color lo decide la dirección.";
+    if (estilo === "mosaico") { const k = Object.keys(PALETAS); aplicarPaleta(k[(k.indexOf(paleta) + 1) % k.length]); return `Tema ${paleta.replace("-", " ")}.`; }
+    cambiarTema(); return "Recalibrando fósforo de pantalla.";
+  }
+  return null;
+}
+async function responder(txt) {
+  const t = limpio(txt);
+  setTemp("pensando", 1500); S.gazeT = {x: .6, y: -.7}; S.ultimoEstimulo = ahora();
+  let r = reglas(t, txt.toLowerCase());
+  if (!r && CONFIG.cerebroURL && S.servidor) {
+    setTemp("pensando", 20000);
+    try {
+      const res = await fetch(CONFIG.cerebroURL, {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({texto: txt, estilo})});
+      const j = await res.json(); r = j.respuesta;
+      S.temp = null; if (j.animo) setTemp(j.animo, 4000);
+    } catch (e) { S.temp = null; r = "Pérdida de señal con el núcleo central. Inténtalo más tarde."; }
+  }
+  if (!r) r = pick(F().sinCerebro);
+  setTimeout(() => decir(r), 600);
+}
+
+/* ---------- batería, red y reloj ---------- */
+function infoBateria() {
+  if (S.bateria === null) return "No consigo leer mi batería.";
+  const p = Math.round(S.bateria * 100);
+  return `Batería al ${p} por ciento${S.cargando ? ", y cargando" : ""}.`;
+}
+if (navigator.getBattery) navigator.getBattery().then(b => {
+  const upd = () => {
+    const antes = S.cargando; S.bateria = b.level; S.cargando = b.charging;
+    if (antes !== null && antes !== b.charging) {
+      if (b.charging) { setTemp("feliz", 3000); decir(F().carga); }
+      else decir(F().descarga);
+    }
+    if (b.level < 0.2 && !b.charging && !S.avisoBateria) { S.avisoBateria = true; decir(F().bateriaBaja); }
+    if (b.level > 0.3) S.avisoBateria = false;
+  };
+  upd(); b.onlevelchange = upd; b.onchargingchange = upd;
+});
+function barraEstado() {
+  const d = new Date();
+  $("hora").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  const c = navigator.connection, tipo = navigator.onLine ? ((c && c.effectiveType) || "ON").toUpperCase() : "SIN";
+  const pct = S.bateria === null ? "---" : String(Math.round(S.bateria * 100)).padStart(3, " ");
+  $("estado").textContent = `${tipo} ${S.cargando ? "⚡" : ""}${pct}%`;
+  if (estilo === "mosaico") {
+    let v = "cara"; try { v = vista; } catch (e) {}
+    const ws = ["cara", "agenda", "ojos", "mensajes", "sistema"].map((x, i) => x === v ? `<b>${i + 1}</b>` : `<i>${i + 1}</i>`).join(" ");
+    $("mini").innerHTML = `<span>${ws}</span><span>${$("hora").textContent}</span><span>${S.cargando ? "⚡" : ""}${pct.trim()}%</span>`;
+  } else $("mini").textContent = `${$("hora").textContent}  ·  ${S.cargando ? "⚡" : ""}${pct.trim()}%`;
+}
+setInterval(barraEstado, 1000); barraEstado();
+
+/* ---------- temas de color ---------- */
+const TEMAS = ["", "ambar", "azul"];
+let color = "#3dff7a";
+function aplicarTema(t) { document.body.className = t; color = getComputedStyle(document.body).getPropertyValue("--c").trim(); localStorage.setItem("tema", t); }
+function cambiarTema() { const i = TEMAS.indexOf(document.body.className); aplicarTema(TEMAS[(i + 1) % TEMAS.length]); bip(660, .05); }
+aplicarTema(localStorage.getItem("tema") || "");
+let NUM = null;
+aplicarEstilo(localStorage.getItem("estilo") || "mosaico");
+$("nombre").onclick = cambiarTema;
+
+/* ---------- ojos de verdad: cámara frontal + detección de movimiento ---------- */
+let camActiva = false;
+async function activarCamara() {
+  if (camActiva) return;
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({video: {facingMode: "user", width: 160, height: 120}, audio: false});
+    const v = $("video"); v.srcObject = st; await v.play();
+    camActiva = true; $("bCam").classList.add("on"); $("ojosOff").style.display = "none"; log("SENSOR ÓPTICO EN LÍNEA", "sis");
+    const W = 48, H = 36, oc = document.createElement("canvas"); oc.width = W; oc.height = H;
+    const ox = oc.getContext("2d", {willReadFrequently: true}); let prev = null;
+    setInterval(() => {
+      ox.drawImage(v, 0, 0, W, H);
+      const d = ox.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H);
+      for (let i = 0; i < W * H; i++) g[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+      if (prev) {
+        let sx = 0, sy = 0, n = 0;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const i = y * W + x; if (Math.abs(g[i] - prev[i]) > 28) { sx += x; sy += y; n++; }
+        }
+        if (n > 25) {
+          S.mov = {x: sx / n / W, y: sy / n / H, n, t: ahora()};
+          let mx = (sx / n / W - .5) * 2; if (!CONFIG.invertirCamaraX) mx = -mx;
+          S.gazeT = {x: Math.max(-1, Math.min(1, mx)), y: Math.max(-1, Math.min(1, (sy / n / H - .5) * 2))};
+          S.ultimoEstimulo = ahora();
+          if (n > 70) actividad();
+          if (n > 900 && animo() === "neutral" && Math.random() < .3) setTemp("sorpresa", 900);
+        }
+      }
+      prev = g;
+      if (vista === "ojos") {
+        const mira = $("mira"), viva = S.mov && ahora() - S.mov.t < 700;
+        mira.style.display = viva ? "block" : "none";
+        if (viva) { mira.style.left = ((1 - S.mov.x) * 100) + "%"; mira.style.top = (S.mov.y * 100) + "%"; }
+        $("ojosInfo").textContent = viva ? `MOVIMIENTO DETECTADO · ${S.mov.n} PX` : "SIN MOVIMIENTO · VIGILANDO";
+      }
+    }, 120);
+  } catch (e) { log("SENSOR ÓPTICO NO DISPONIBLE: " + e.name, "sis"); decir("No puedo abrir los ojos. Necesito permiso de cámara y una conexión segura."); }
+}
+
+/* ---------- acelerómetro: si lo zarandeas, se marea ---------- */
+window.addEventListener("devicemotion", e => {
+  const a = e.accelerationIncludingGravity; if (!a || a.x === null) return;
+  const m = Math.hypot(a.x, a.y, a.z); S.acel = m;
+  if (Math.abs(m - 9.8) > 13 && ahora() - S.ultimoMareo > 6000) {
+    S.ultimoMareo = ahora(); actividad(); setTemp("mareo", 3500);
+    decir(pick(F().mareo));
+  }
+});
+
+/* ---------- tacto ---------- */
+const cv = $("cara"), ctx = cv.getContext("2d");
+let toques = 0, ultimoToque = 0;
+// tocar = se ilumina y te mira · mantener pulsado = hablar · deslizar hacia arriba = menú · 3 toques = cosquillas
+let pulsado = null;
+cv.addEventListener("pointerdown", e => {
+  mirarA(e); actividad(); despertarBrillo();
+  pulsado = {x: e.clientX, y: e.clientY};
+  pulsado.timer = setTimeout(() => { if (pulsado) { pulsado.largo = true; bip(); escuchar(); } }, 650);
+  if (ahora() - ultimoToque < 600) toques++; else toques = 1; ultimoToque = ahora();
+  if (toques >= 3) { toques = 0; setTemp("feliz", 3000); decir(pick(F().cosquillas)); }
+  else if (animo() !== "feliz") setTemp("sorpresa", 350);
+});
+cv.addEventListener("pointermove", e => {
+  if (e.buttons) mirarA(e);
+  if (pulsado && Math.hypot(e.clientX - pulsado.x, e.clientY - pulsado.y) > 25) clearTimeout(pulsado.timer);
+});
+cv.addEventListener("pointerup", e => {
+  if (!pulsado) return; clearTimeout(pulsado.timer);
+  const dx = e.clientX - pulsado.x, dy = e.clientY - pulsado.y; pulsado = null;
+  if (dy < -80 && Math.abs(dy) > Math.abs(dx) * 1.5) irA("agenda");
+});
+cv.addEventListener("pointercancel", () => { if (pulsado) { clearTimeout(pulsado.timer); pulsado = null; } });
+function mirarA(e) {
+  const r = cv.getBoundingClientRect();
+  S.gazeT = {x: ((e.clientX - r.left) / r.width - .5) * 2, y: ((e.clientY - r.top) / r.height - .5) * 2};
+  S.ultimoEstimulo = ahora();
+}
+
+$("bHablar").onclick = () => { bip(); escuchar(); };
+$("bCam").onclick = () => { bip(); actividad(); activarCamara(); irA(vista === "ojos" ? "cara" : "ojos"); };
+$("bInfo").onclick = () => { bip(); actividad(); irA("sistema"); decir(`${infoBateria()} Estado anímico: ${({neutral: "estable", sueno: "somnoliento", feliz: "contento"})[animo()] || animo()}.`); };
+
+/* ---------- vida propia: miradas, parpadeos, comentarios ---------- */
+setInterval(() => {
+  if (ahora() - S.ultimoEstimulo < 2500) return;
+  const m = animo(); if (m === "durmiendo") { S.gazeT = {x: 0, y: .3}; return; }
+  if (Math.random() < .35) S.gazeT = {x: 0, y: 0};
+  else S.gazeT = {x: (Math.random() - .5) * 1.4, y: (Math.random() - .5) * .9};
+}, 1800);
+
+setInterval(() => {
+  if (!CONFIG.hablaSolo || S.hablando) return;
+  const m = animo(), inact = ahora() - S.ultimaActividad;
+  if (m === "durmiendo" || inact < 20000 || ahora() - S.ultimoComentario < 70000 || Math.random() < .5) return;
+  S.ultimoComentario = ahora();
+  if (m === "sueno") decir(pick(F().sueno));
+  else decir(pick(F().charla));
+}, 15000);
+
+/* ---------- dibujo de la cara ---------- */
+let W = 0, H = 0, dpr = 1;
+function ajustar() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", ajustar);
+window.addEventListener("orientationchange", () => setTimeout(ajustar, 250));
+if (window.ResizeObserver) new ResizeObserver(ajustar).observe($("fondo"));
+
+function rrect(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2); ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function ojo(x, y, w, h, o, m, lado, t) {
+  ctx.save();
+  switch (m) {
+    case "feliz":
+      ctx.lineWidth = w * .22; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(x, y + h * .2, w * .45, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); break;
+    case "durmiendo":
+      ctx.lineWidth = w * .12; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(x, y - h * .05, w * .42, Math.PI * .15, Math.PI * .85); ctx.stroke(); break;
+    case "sueno": {
+      const hh = Math.max(h * .32 * o, 4);
+      rrect(x - w / 2, y + h * .05, w, hh, w * .2); ctx.fill();
+      ctx.fillRect(x - w * .6, y + h * .02, w * 1.2, 4); break; }
+    case "sorpresa":
+      ctx.beginPath(); ctx.ellipse(x, y, w * .62, w * .62 * Math.max(o, .08), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(x - w * .2, y - w * .2 * o, w * .12, 0, Math.PI * 2); ctx.fill(); break;
+    case "mareo":
+      ctx.lineWidth = w * .08; ctx.translate(x, y); ctx.rotate(t / 180 * (lado ? 1 : -1)); ctx.beginPath();
+      for (let a = 0; a < Math.PI * 6; a += .2) { const r = a / (Math.PI * 6) * w * .55; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.stroke(); break;
+    default: {
+      // neutral / escuchando / pensando
+      let hh = h, ww = w;
+      if (m === "escuchando") { hh = lado ? h * 1.12 : h * .78; ww = w * 1.05; }
+      if (m === "pensando") hh = lado ? h * .85 : h;
+      hh = Math.max(hh * o, 5);
+      if (estilo === "corpo") { const r = ww * .42; ctx.beginPath(); ctx.ellipse(x, y, r, Math.max(r * hh / h, 3), 0, 0, Math.PI * 2); ctx.fill(); break; }
+      rrect(x - ww / 2, y - hh / 2, ww, hh, ww * (estilo === "mosaico" ? .16 : .32)); ctx.fill();
+      if (o > .5 && estilo !== "mosaico") { ctx.fillStyle = "#000"; ctx.shadowBlur = 0;
+        ctx.fillRect(x - ww * .26, y - hh / 2 + hh * .14, ww * .16, hh * .12); }
+    }
+  }
+  ctx.restore();
+}
+
+function boca(x, y, w, m, t) {
+  ctx.save(); ctx.lineCap = "round"; ctx.lineWidth = Math.max(4, w * .06);
+  const hablando = S.hablando && ahora() < S.hablarHasta;
+  if (!hablando) S.hablando = false;
+  if (hablando) {
+    const obj = .25 + .75 * Math.abs(Math.sin(t / 75) * Math.sin(t / 31 + 1));
+    S.boca = lerp(S.boca, obj, .35);
+    const hh = 4 + S.boca * w * .32;
+    rrect(x - w * .35, y - hh / 2, w * .7, hh, hh / 2); ctx.fill();
+  } else if (m === "feliz") {
+    ctx.beginPath(); ctx.arc(x, y - w * .28, w * .4, Math.PI * .2, Math.PI * .8); ctx.stroke();
+  } else if (m === "sorpresa") {
+    ctx.beginPath(); ctx.ellipse(x, y, w * .1, w * .13, 0, 0, Math.PI * 2); ctx.stroke();
+  } else if (m === "mareo") {
+    ctx.beginPath(); for (let i = 0; i <= 20; i++) ctx.lineTo(x - w * .35 + i * w * .035, y + Math.sin(i * 1.2 + t / 90) * 6); ctx.stroke();
+  } else if (m === "durmiendo") {
+    ctx.beginPath(); ctx.ellipse(x, y, w * .07, w * .05 + Math.sin(t / 900) * 2, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = fuente(w * .16);
+    for (let i = 0; i < 3; i++) {
+      const p = ((t / 2200) + i / 3) % 1;
+      ctx.globalAlpha = 1 - p; ctx.fillText("z", x + w * .55 + p * w * .25, y - w * .55 - p * w * .5 - i * 4);
+    }
+  } else if (m === "pensando") {
+    ctx.beginPath(); ctx.moveTo(x - w * .2, y + 3); ctx.lineTo(x + w * .2, y - 3); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(x - w * .22, y); ctx.lineTo(x + w * .22, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* campo de números que flotan (estilo oficina): tenue despierto, protagonista cuando duerme */
+function campoNumeros(t, m) {
+  const paso = 30, cols = Math.ceil(W / paso), filas = Math.ceil(H / paso);
+  if (!NUM || NUM.cols !== cols || NUM.filas !== filas) NUM = {cols, filas, d: Array.from({length: cols * filas}, () => Math.floor(Math.random() * 10))};
+  const fuerza = m === "durmiendo" ? .2 : m === "sueno" ? .12 : .05 + .1 * S.brillo;
+  ctx.save(); ctx.shadowBlur = 0; ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (let j = 0; j < filas; j++) for (let i = 0; i < cols; i++) {
+    const k = j * cols + i, f = k * 1.7;
+    if (Math.random() < .0008) NUM.d[k] = Math.floor(Math.random() * 10);
+    const esc2 = 1 + .3 * Math.max(0, Math.sin(t / 900 + f));
+    ctx.globalAlpha = fuerza * (.6 + .4 * Math.sin(t / 1300 + f));
+    ctx.font = `${Math.round(14 * esc2)}px "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(NUM.d[k], paso / 2 + i * paso + Math.sin(t / 1700 + f) * 3, paso / 2 + j * paso + Math.cos(t / 2100 + f) * 3);
+  }
+  ctx.restore();
+}
+
+let $mini = null;
+function frame(t) {
+  if (vista !== "cara") { requestAnimationFrame(frame); return; }
+  if (!W) ajustar();
+  ctx.clearRect(0, 0, W, H);
+  const m = animo(), n = ahora();
+
+  // mirada (más lenta si tiene sueño)
+  const k = m === "sueno" ? .05 : .14;
+  S.gaze.x = lerp(S.gaze.x, S.gazeT.x, k); S.gaze.y = lerp(S.gaze.y, S.gazeT.y, k);
+
+  // parpadeo
+  if (n > S.sigParpadeo && m !== "durmiendo") {
+    S.inicioParpadeo = n; S.doble = Math.random() < .2;
+    S.sigParpadeo = n + (m === "sueno" ? 1200 : 2200) + Math.random() * 4000;
+  }
+  let o = 1;
+  if (S.inicioParpadeo > 0) {
+    const dur = m === "sueno" ? 420 : 170, p = (n - S.inicioParpadeo) / dur;
+    if (p < 1) o = 1 - Math.sin(Math.PI * p);
+    else if (S.doble && p < 2.2 && p > 1.2) o = 1 - Math.sin(Math.PI * (p - 1.2));
+  }
+
+  // brillo: muy tenue en reposo, se enciende al tocarle/hablarle y se apaga despacio
+  let obj = CONFIG.brilloLatente;
+  if (S.mov && n - S.mov.t < 1500) obj = Math.max(obj, .3);            // alguien se mueve delante
+  if (n < S.brilloHasta || S.hablando || bocVisible || m === "escuchando" || m === "pensando") obj = 1;
+  if (m === "durmiendo") obj = Math.min(obj, .07);
+  S.brillo = lerp(S.brillo, obj, obj > S.brillo ? .2 : .02);
+  if (!$mini) $mini = $("mini");
+  $mini.style.opacity = Math.max(0, (S.brillo - .3) / .7).toFixed(2);
+
+  // ojos grandes, ocupando la pantalla
+  const u = Math.min(W, H * .9);
+  const sep = Math.min(W * .21, u * .3), ew = u * .21, eh = u * .3;
+  const cx = W / 2 + S.gaze.x * u * .08;
+  const cy = H * (bocVisible ? .4 : .46) + S.gaze.y * u * .06 + Math.sin(t / 1400) * 3;
+  S.cy = lerp(S.cy || cy, cy, .08);
+
+  if (estilo === "corpo") campoNumeros(t, m);
+  ctx.fillStyle = ctx.strokeStyle = color;
+  ctx.shadowColor = color; ctx.shadowBlur = ({corpo: 10, mosaico: 0}[estilo] ?? 22) * S.brillo;
+  if (estilo === "mosaico") $("fondo").style.setProperty("--marco", (.12 + .6 * S.brillo).toFixed(2));
+  ctx.globalAlpha = S.brillo;
+  ojo(cx - sep, S.cy, ew, eh, o, m, 0, t);
+  ojo(cx + sep, S.cy, ew, eh, o, m, 1, t);
+  if (S.hablando || ["feliz", "sorpresa", "mareo", "durmiendo"].includes(m)) boca(W / 2 + S.gaze.x * u * .05, S.cy + eh * .9, u * .55, m, t);
+  ctx.globalAlpha = 1;
+
+  requestAnimationFrame(frame);
+}
+
+/* ---------- pantallas: pestañas y deslizar ---------- */
+const VISTAS = ["cara", "agenda", "ojos", "mensajes", "sistema"];
+let vista = "cara", ultimoToquePantalla = ahora();
+function irA(v) {
+  if (!VISTAS.includes(v) || v === vista) return;
+  vista = v; bip(520, .03);
+  document.body.classList.toggle("panel", v !== "cara"); barraEstado();
+  document.querySelectorAll(".pestanas button").forEach(b => b.classList.toggle("act", b.dataset.v === v));
+  document.querySelectorAll(".pantalla > .vista").forEach(d => d.classList.toggle("act", d.id === "v" + v[0].toUpperCase() + v.slice(1)));
+  if (v === "agenda") pintarAgenda();
+  if (v === "mensajes") pintarMensajes();
+  if (v === "sistema") pintarSistema();
+  if (v === "cara") { ajustar(); despertarBrillo(3); }
+}
+$("pestanas").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { actividad(); ultimoToquePantalla = ahora(); irA(b.dataset.v); } });
+let x0 = null, y0 = 0;
+$("pantalla").addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; ultimoToquePantalla = ahora(); });
+$("pantalla").addEventListener("pointerup", e => {
+  if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    const i = VISTAS.indexOf(vista); irA(VISTAS[(i + (dx < 0 ? 1 : -1) + VISTAS.length) % VISTAS.length]);
+  }
+});
+setInterval(() => { if (vista !== "cara" && ahora() - ultimoToquePantalla > 45000) irA("cara"); }, 5000);
+const esc = x => String(x).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+
+/* ---------- AGENDA (lista de la compra y notas: funcionan ya, por voz) ---------- */
+const AG = Object.assign({compra: [], notas: [], recordatorios: []}, JSON.parse(localStorage.getItem("agenda") || "null") || {});
+function guardarAgenda() {
+  localStorage.setItem("agenda", JSON.stringify(AG));
+  if (S.servidor) fetch("/api/agenda", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({compra: AG.compra, notas: AG.notas})}).catch(() => {});
+}
+async function traerAgenda() {
+  try {
+    const j = await (await fetch("/api/agenda")).json();
+    Object.assign(AG, j); localStorage.setItem("agenda", JSON.stringify(AG));
+    if (vista === "agenda") pintarAgenda();
+  } catch (e) {}
+}
+function fechaCorta(iso) {
+  const d = new Date(iso), hoy = new Date(), man = new Date(Date.now() + 864e5);
+  const h = d.toLocaleTimeString("es-ES", {hour: "2-digit", minute: "2-digit"});
+  if (d.toDateString() === hoy.toDateString()) return "hoy " + h;
+  if (d.toDateString() === man.toDateString()) return "mañana " + h;
+  return d.toLocaleDateString("es-ES", {weekday: "short", day: "numeric", month: "short"}) + " " + h;
+}
+function pintarAgenda() {
+  let h = "<h3>LISTA DE LA COMPRA</h3>";
+  h += AG.compra.length
+    ? AG.compra.map((it, i) => `<div class="it ${it.hecho ? "hecho" : ""}" data-c="${i}"><span>${it.hecho ? "[X]" : "[ ]"} ${esc(it.t)}</span></div>`).join("")
+      + `<div class="nota">Toca para tachar; otra vez para quitar.</div>`
+    : `<div class="nota">Vacía. Di «Tilín, añade pan y leche a la lista».</div>`;
+  h += "<h3>NOTAS</h3>";
+  h += AG.notas.length
+    ? AG.notas.slice(-10).reverse().map(n => `<div class="it"><span>· ${esc(n.t)}</span><span class="nota">${esc(n.f)}</span></div>`).join("")
+    : `<div class="nota">Sin notas. Di «apunta que el lunes viene el técnico».</div>`;
+  h += "<h3>RECORDATORIOS</h3>";
+  h += (AG.recordatorios || []).length
+    ? AG.recordatorios.map(r => `<div class="it"><span>◷ ${esc(r.texto)}</span><span class="nota">${esc(fechaCorta(r.cuando))}</span></div>`).join("")
+    : `<div class="nota">${S.cerebro ? "Ninguno. Di «recuérdame mañana a las nueve llamar al dentista»." : "Necesitan el cerebro de Tilín (la clave de la API en config.env)."}</div>`;
+  $("agenda").innerHTML = h;
+}
+$("agenda").addEventListener("click", e => {
+  const d = e.target.closest("[data-c]"); if (!d) return;
+  const i = +d.dataset.c; if (AG.compra[i].hecho) AG.compra.splice(i, 1); else AG.compra[i].hecho = true;
+  guardarAgenda(); pintarAgenda(); bip(700, .03);
+});
+
+/* ---------- MENSAJES (Telegram de verdad, a través del cerebro) ---------- */
+const MSJ = JSON.parse(localStorage.getItem("mensajes") || "[]");
+function nuevoMensaje(ev) {
+  MSJ.push({de: ev.de, texto: ev.texto, hora: ev.hora}); MSJ.splice(0, Math.max(0, MSJ.length - 40));
+  localStorage.setItem("mensajes", JSON.stringify(MSJ));
+  if (vista === "mensajes") pintarMensajes();
+}
+function pintarMensajes() {
+  const it = (a, b) => `<div class="it"><span>${a}</span><span class="nota">${b}</span></div>`;
+  let h = "<h3>CANAL · TELEGRAM</h3>";
+  if (!S.servidor) h += `<div class="aviso">Sin cerebro: arranca Tilín desde Termux para usar Telegram.</div>`;
+  else if (!S.telegram) h += `<div class="aviso">Telegram sin configurar: pon TELEGRAM_TOKEN en config.env (ver README).</div>`;
+  else if (!S.telegramChat) h += `<div class="aviso">Escribe a tu bot en Telegram: te contestará con tu ID de chat.</div>`;
+  h += MSJ.length
+    ? MSJ.slice(-15).reverse().map(m => it(`${esc(m.de.toUpperCase())} › ${esc(m.texto)}`, esc(m.hora))).join("")
+    : `<div class="nota">Todavía no hay mensajes.</div>`;
+  h += "<h3>COMANDOS</h3>" + it("/lista · /recordatorios", "agenda") + it("/estado · /donde", "batería y mapa") + it("/aviso texto", "lo dice en voz alta");
+  $("mensajes").innerHTML = h;
+}
+
+/* ---------- SISTEMA (datos reales del G5) ---------- */
+const arranqueT = ahora();
+function pintarSistema() {
+  const d = (k, v) => `<div class="it"><span>${k}</span><span>${v}</span></div>`;
+  const c = navigator.connection, up = Math.floor((ahora() - arranqueT) / 1000);
+  const tema = document.body.className || "verde";
+  const loc = S.pos ? `${S.pos.lat.toFixed(4)}, ${S.pos.lon.toFixed(4)} (±${Math.round(S.pos.acc)} m)` : (S.posErr || "[ TOCA PARA LOCALIZAR ]");
+  $("sistema").innerHTML =
+    "<h3>ENERGÍA</h3>" +
+    d("Batería", S.bateria === null ? "—" : Math.round(S.bateria * 100) + " %") +
+    d("Alimentación", S.cargando ? "RED ⚡" : S.cargando === false ? "BATERÍA" : "—") +
+    "<h3>COMUNICACIONES</h3>" +
+    d("Enlace", navigator.onLine ? "EN LÍNEA" : "SIN SEÑAL") +
+    d("Tipo", c && c.effectiveType ? c.effectiveType.toUpperCase() : "—") +
+    `<div class="it" id="loc"><span>Posición</span><span>${esc(loc)}</span></div>` +
+    "<h3>SENSORES</h3>" +
+    d("Óptico", camActiva ? "EN LÍNEA" : "APAGADO") +
+    d("Auditivo", SR ? "DISPONIBLE" : "NO COMPATIBLE") +
+    d("Inercial", S.acel ? S.acel.toFixed(1) + " m/s²" : "—") +
+    d("Orientación", innerWidth > innerHeight ? "HORIZONTAL" : "VERTICAL") +
+    "<h3>NÚCLEO</h3>" +
+    d("Ánimo", animo().toUpperCase()) +
+    d("Encendido", `${Math.floor(up / 3600)} h ${String(Math.floor(up / 60) % 60).padStart(2, "0")} min`) +
+    d("Procesador", (navigator.hardwareConcurrency || "?") + " núcleos") +
+    d("Cerebro", !S.servidor ? "SOLO REFLEJOS" : S.cerebro ? "HAIKU · EN LÍNEA" : "SIN CLAVE API") +
+    d("Telegram", !S.servidor ? "—" : !S.telegram ? "SIN CONFIGURAR" : S.telegramChat ? "ENLAZADO" : "ESPERANDO CHAT") +
+    "<h3>PANTALLA</h3>" +
+    `<div class="it"><span>Estilo</span><span><span data-e="terminal" class="${estilo === "terminal" ? "sel" : ""}">TERMINAL</span> <span data-e="corpo" class="${estilo === "corpo" ? "sel" : ""}">OFICINA</span> <span data-e="mosaico" class="${estilo === "mosaico" ? "sel" : ""}">MOSAICO</span></span></div>` +
+    (estilo === "mosaico" ? `<div class="it"><span>Tema</span><span class="pals">${Object.keys(PALETAS).map(k => `<span data-pal="${k}" class="${k === paleta ? "sel" : ""}">${k}</span>`).join("")}</span></div>` : "") +
+    (estilo !== "terminal" ? "" : `<div class="it"><span>Fósforo</span><span><span data-t="" class="${tema === "verde" ? "sel" : ""}">VERDE</span> <span data-t="ambar" class="${tema === "ambar" ? "sel" : ""}">ÁMBAR</span> <span data-t="azul" class="${tema === "azul" ? "sel" : ""}">AZUL</span></span></div>`);
+}
+$("sistema").addEventListener("click", e => {
+  const es = e.target.closest("[data-e]");
+  if (es) { aplicarEstilo(es.dataset.e); bip(660, .05); pintarSistema(); decir(F().cambioEstilo); return; }
+  const pl = e.target.closest("[data-pal]");
+  if (pl) { aplicarPaleta(pl.dataset.pal); bip(660, .05); pintarSistema(); return; }
+  const t = e.target.closest("[data-t]");
+  if (t) { aplicarTema(t.dataset.t); bip(660, .05); pintarSistema(); return; }
+  if (e.target.closest("#loc") && navigator.geolocation) {
+    S.posErr = "LOCALIZANDO…"; pintarSistema();
+    navigator.geolocation.getCurrentPosition(
+      p => { S.pos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy}; S.posErr = null; pintarSistema(); },
+      () => { S.posErr = "SIN PERMISO / SIN GPS"; pintarSistema(); }, {enableHighAccuracy: true, timeout: 15000});
+  }
+});
+setInterval(() => { if (vista === "sistema") pintarSistema(); }, 2000);
+
+/* ---------- enlace con el cerebro (Termux) ---------- */
+let ultimoEvento = 0, brilloPedido = null;
+async function conectarServidor() {
+  try {
+    const j = await (await fetch("/api/estado")).json();
+    const nuevo = !S.servidor;
+    Object.assign(S, {servidor: true, cerebro: j.cerebro, telegram: j.telegram, telegramChat: j.telegramChat});
+    if (nuevo) { const e = await (await fetch("/api/eventos?desde=999999999")).json(); ultimoEvento = e.ultimo; traerAgenda(); }
+  } catch (e) { S.servidor = false; }
+}
+async function leerEventos() {
+  if (!S.servidor) return;
+  try {
+    const j = await (await fetch("/api/eventos?desde=" + ultimoEvento)).json();
+    if (j.ultimo < ultimoEvento) { ultimoEvento = j.ultimo; return; } // el cerebro se ha reiniciado
+    ultimoEvento = j.ultimo;
+    for (const ev of j.eventos) {
+      if (ev.tipo === "decir") { actividad(); if (ev.animo) setTemp(ev.animo, 4000); decir(ev.texto); }
+      else if (ev.tipo === "agenda") traerAgenda();
+      else if (ev.tipo === "telegram") { nuevoMensaje(ev); if (ev.de !== CONFIG.nombre && ev.de !== "Tilín") { despertarBrillo(4); mostrarMensaje("✉ " + ev.texto); } }
+    }
+  } catch (e) { S.servidor = false; }
+}
+function brilloPantalla() { // dormido: pantalla al mínimo; despierto: brillo automático
+  if (!S.servidor) return;
+  const v = animo() === "durmiendo" ? "0" : "auto";
+  if (v !== brilloPedido) { brilloPedido = v; fetch("/api/brillo", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({valor: v})}).catch(() => {}); }
+}
+conectarServidor();
+setInterval(conectarServidor, 30000);
+setInterval(leerEventos, 2000);
+setInterval(brilloPantalla, 5000);
+
+/* ---------- arranque ---------- */
+let wakeLock = null;
+async function mantenerPantalla() { try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") mantenerPantalla(); });
+
+(function arrancar() {
+  const b = $("boot"); let i = 0, txt = "";
+  const paso = () => {
+    const BOOT = typeof F().boot === "function" ? F().boot() : F().boot;
+    if (i < BOOT.length) { txt += BOOT[i++] + "\n"; b.innerHTML = txt.replace(/</g, "&lt;") + '<span class="cursor">█</span>'; setTimeout(paso, 160); }
+  };
+  paso();
+  b.addEventListener("click", () => {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    bip(440, .08); setTimeout(() => bip(880, .1), 90);
+    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    mantenerPantalla();
+    if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
+    b.remove(); ajustar(); requestAnimationFrame(frame);
+    setTemp("sorpresa", 1000);
+    setTimeout(() => { setTemp("feliz", 2500); decir(F().saludo()); }, 900);
+    if (CONFIG.camaraAuto) setTimeout(activarCamara, 1500);
+    if (!localStorage.getItem("pistaVista")) setTimeout(() => {
+      localStorage.setItem("pistaVista", "1");
+      mostrarMensaje("Toca para despertarme · mantén pulsado para hablar · desliza hacia arriba para ver el menú");
+    }, 7000);
+  }, {once: true});
+})();
+</script>
+</body>
+</html>
